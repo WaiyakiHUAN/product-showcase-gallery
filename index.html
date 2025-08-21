@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Product Gallery — 3 Cards • Theme Toggle • Animations</title>
+  <meta name="description" content="A minimalist 3-card product gallery with hover effects, light/dark theme toggle, and smooth fade-in animations.">
+  <style>
+    /* ---------- CSS RESET (lightweight) ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #0b0c10;           /* dark default (we'll flip via [data-theme]) */
+      --panel: #12151b;
+      --text: #e6e6e6;
+      --muted: #a6adbb;
+      --accent: #4f46e5;       /* indigo */
+      --accent-2: #06b6d4;     /* cyan */
+      --ring: 0 0 0 3px rgba(79, 70, 229, .25);
+      --card-shadow: 0 10px 30px rgba(0,0,0,.35);
+      --border: rgba(255,255,255,.08);
+      --img-bg: linear-gradient(135deg, rgba(79,70,229,.12), rgba(6,182,212,.12));
+    }
+
+    /* Light theme overrides */
+    [data-theme="light"]{
+      --bg: #fafafa;
+      --panel: #ffffff;
+      --text: #0b1020;
+      --muted: #4b5563;
+      --accent: #4f46e5;
+      --accent-2: #0891b2;
+      --ring: 0 0 0 3px rgba(79, 70, 229, .25);
+      --card-shadow: 0 12px 24px rgba(2,6,23,.08);
+      --border: rgba(2,6,23,.08);
+      --img-bg: linear-gradient(135deg, rgba(79,70,229,.08), rgba(6,182,212,.08));
+    }
+
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Layout ---------- */
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+    .header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 12px; padding: 4px 8px; background: var(--img-bg); border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
+
+    .title { font-size: clamp(22px, 4vw, 34px); margin: 0; letter-spacing: .2px; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+    /* ---------- Theme Toggle ---------- */
+    .toggle {
+      display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); box-shadow: var(--card-shadow);
+      cursor: pointer; user-select: none; transition: transform .15s ease, box-shadow .2s ease;
+    }
+    .toggle:hover { transform: translateY(-1px); }
+    .toggle:focus-visible { outline: none; box-shadow: var(--ring); }
+    .toggle svg { width: 18px; height: 18px; }
+
+    /* ---------- Grid of Cards ---------- */
+    .grid {
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px;
+    }
+    .card {
+      grid-column: span 12;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
+      box-shadow: var(--card-shadow);
+      transform: translateY(10px); opacity: 0; /* for fade-in */
+      transition: transform .4s cubic-bezier(.22,1,.36,1), box-shadow .3s ease, border-color .3s ease, opacity .6s ease;
+    }
+    /* 3 columns from md up */
+    @media (min-width: 720px) {
+      .card { grid-column: span 4; }
+    }
+
+    .card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+
+    .media { position: relative; aspect-ratio: 16/10; background: var(--img-bg); overflow: hidden; }
+    .media img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.02); transition: transform .5s ease; }
+    .card:hover .media img { transform: scale(1.08); }
+
+    .pill {
+      position: absolute; inset: 12px auto auto 12px; background: rgba(0,0,0,.4); color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15);
+    }
+    [data-theme="light"] .pill { background: rgba(0,0,0,.55); }
+
+    .content { padding: 16px 16px 18px; display: grid; gap: 8px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .name { font-size: 16px; font-weight: 600; margin: 0; }
+    .price { font-weight: 700; }
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+    .btn {
+      appearance: none; border: 1px solid var(--border); background: transparent; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; transition: transform .18s ease, background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+    .btn-primary:hover { filter: brightness(1.05); }
+
+    /* Reveal primary button on hover */
+    .btn-primary { opacity: .92; }
+
+    /* ---------- Fade-in animations via JS classes ---------- */
+    .visible { opacity: 1; transform: translateY(0); }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition: none; }
+      .media img { transition: none; }
+      .toggle { transition: none; }
+    }
+
+    /* ---------- Footer ---------- */
+    .footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; }
+    .footer a { color: var(--text); text-underline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container" id="app-root">
+    <header class="header">
+      <div class="brand">
+        <span class="badge">Demo</span>
+        <div>
+          <h1 class="title">Minimal Product Gallery</h1>
+          <p class="subtitle">3 cards • hover effects • theme toggle • fade-in</p>
+        </div>
+      </div>
+      <button class="toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">
+        <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.8 1.42-1.42zm10.48 0l1.79-1.8 1.41 1.41-1.8 1.79-1.4-1.4zM12 4V1h-0v3h0zm0 19v-3h0v3h0zM4 13H1v-0h3v0zm19 0h-3v0h3v0zM6.76 19.16l-1.42 1.42-1.79-1.8 1.41-1.41 1.8 1.79zm10.48 0l1.4 1.4 1.8-1.79-1.41-1.41-1.79 1.8zM12 18a6 6 0 110-12 6 6 0 010 12z"/></svg>
+        <svg id="icon-moon" style="display:none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.75 14.5A9.75 9.75 0 1111.5 2.25c.2 0 .4.01.6.03a.75.75 0 01.39 1.33A8.25 8.25 0 0020.4 13.51a.75.75 0 011.35.38c0 .2 0 .41-.01.61z"/></svg>
+        <span id="toggleLabel" class="muted">Dark</span>
+      </button>
+    </header>
+
+    <main class="grid" id="grid">
+      <!-- Card 1 -->
+      <article class="card fade-in" tabindex="0" aria-label="Aether Headphones product card">
+        <div class="media" role="img" aria-label="Sleek wireless headphones on gradient background">
+          <!-- Decorative SVG placeholder image -->
+          <img alt="" src="data:image/svg+xml;utf8,\
+          <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'>\
+            <defs>\
+              <linearGradient id='g' x1='0' x2='1'>\
+                <stop offset='0' stop-color='%234f46e5' stop-opacity='.55'/>\
+                <stop offset='1' stop-color='%2306b6d4' stop-opacity='.55'/>\
+              </linearGradient>\
+            </defs>\
+            <rect width='800' height='500' fill='url(%23g)'/>\
+            <circle cx='620' cy='120' r='110' fill='rgba(255,255,255,.15)'/>\
+            <circle cx='160' cy='380' r='140' fill='rgba(255,255,255,.12)'/>\
+            <text x='50' y='70' fill='white' font-family='Arial' font-size='28'>Aether Headphones</text>\
+          </svg>"/>
+          <span class="pill">New</span>
+        </div>
+        <div class="content">
+          <div class="row"><h3 class="name">Aether Headphones</h3><span class="price">$199</span></div>
+          <p class="muted">Active noise cancelling • 32h battery • USB‑C fast charge</p>
+          <div class="actions">
+            <button class="btn" aria-label="View details for Aether Headphones">Details</button>
+            <button class="btn btn-primary" aria-label="Add Aether Headphones to cart">Add to Cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2 -->
+      <article class="card fade-in" tabindex="0" aria-label="Nimbus Smartwatch product card">
+        <div class="media" role="img" aria-label="Smartwatch on gradient background">
+          <img alt="" src="data:image/svg+xml;utf8,\
+          <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'>\
+            <defs>\
+              <linearGradient id='g2' x1='0' x2='1'>\
+                <stop offset='0' stop-color='%2306b6d4' stop-opacity='.55'/>\
+                <stop offset='1' stop-color='%234f46e5' stop-opacity='.55'/>\
+              </linearGradient>\
+            </defs>\
+            <rect width='800' height='500' fill='url(%23g2)'/>\
+            <circle cx='200' cy='140' r='110' fill='rgba(255,255,255,.15)'/>\
+            <circle cx='640' cy='360' r='140' fill='rgba(255,255,255,.12)'/>\
+            <text x='50' y='70' fill='white' font-family='Arial' font-size='28'>Nimbus Smartwatch</text>\
+          </svg>"/>
+          <span class="pill">Hot</span>
+        </div>
+        <div class="content">
+          <div class="row"><h3 class="name">Nimbus Smartwatch</h3><span class="price">$249</span></div>
+          <p class="muted">AMOLED display • GPS + LTE • 7‑day battery</p>
+          <div class="actions">
+            <button class="btn" aria-label="View details for Nimbus Smartwatch">Details</button>
+            <button class="btn btn-primary" aria-label="Add Nimbus Smartwatch to cart">Add to Cart</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3 -->
+      <article class="card fade-in" tabindex="0" aria-label="Solace Bluetooth Speaker product card">
+        <div class="media" role="img" aria-label="Bluetooth speaker on gradient background">
+          <img alt="" src="data:image/svg+xml;utf8,\
+          <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'>\
+            <defs>\
+              <linearGradient id='g3' x1='0' x2='1'>\
+                <stop offset='0' stop-color='%234f46e5' stop-opacity='.55'/>\
+                <stop offset='1' stop-color='%2306b6d4' stop-opacity='.55'/>\
+              </linearGradient>\
+            </defs>\
+            <rect width='800' height='500' fill='url(%23g3)'/>\
+            <circle cx='500' cy='160' r='110' fill='rgba(255,255,255,.15)'/>\
+            <circle cx='260' cy='340' r='140' fill='rgba(255,255,255,.12)'/>\
+            <text x='50' y='70' fill='white' font-family='Arial' font-size='28'>Solace Speaker</text>\
+          </svg>"/>
+          <span class="pill">Sale</span>
+        </div>
+        <div class="content">
+          <div class="row"><h3 class="name">Solace Speaker</h3><span class="price">$129</span></div>
+          <p class="muted">360° sound • IP67 waterproof • 20h playtime</p>
+          <div class="actions">
+            <button class="btn" aria-label="View details for Solace Speaker">Details</button>
+            <button class="btn btn-primary" aria-label="Add Solace Speaker to cart">Add to Cart</button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <p class="footer">Tip: Tab onto a card and press <kbd>Enter</kbd> to focus its buttons. Theme respects your system setting and remembers your choice.</p>
+  </div>
+
+  <script>
+    // ---------- Theme toggle logic ----------
+    (function themeInit(){
+      const root = document.documentElement;
+      const saved = localStorage.getItem('theme');
+      const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      const initial = saved || (prefersLight ? 'light' : 'dark');
+      root.setAttribute('data-theme', initial);
+      updateToggleUI(initial);
+    })();
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const root = document.documentElement;
+      const current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const next = current === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateToggleUI(next);
+    });
+
+    function updateToggleUI(mode){
+      const label = document.getElementById('toggleLabel');
+      const sun = document.getElementById('icon-sun');
+      const moon = document.getElementById('icon-moon');
+      label.textContent = mode === 'light' ? 'Light' : 'Dark';
+      sun.style.display = mode === 'light' ? 'none' : '';
+      moon.style.display = mode === 'light' ? '' : 'none';
+    }
+
+    // ---------- Fade-in on view ----------
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.2 });
+
+    document.querySelectorAll('.card').forEach(el => observer.observe(el));
+
+    // ---------- Progressive enhancement: keyboard focus inside cards ----------
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const firstButton = card.querySelector('.btn');
+          if (firstButton) firstButton.focus();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
